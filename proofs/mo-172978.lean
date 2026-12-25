@@ -43,20 +43,10 @@ private lemma prim_mul_not_dvd {p : ℕ} (hp : Nat.Prime p) {f g : Polynomial �
     ∃ k, ¬ (p : ℤ) ∣ (f * g).coeff k := by
   have : Fact (Nat.Prime p) := ⟨hp⟩
   let q := Int.castRingHom (ZMod p)
-  have hf_bar : f.map q ≠ 0 := by
-    obtain ⟨k, hk⟩ := hf
-    intro h0
-    have := congrArg (Polynomial.coeff · k) h0
-    simp only [Polynomial.coeff_map, Polynomial.coeff_zero, q] at this
-    exact hk ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp this)
-  have hg_bar : g.map q ≠ 0 := by
-    obtain ⟨k, hk⟩ := hg
-    intro h0
-    have := congrArg (Polynomial.coeff · k) h0
-    simp only [Polynomial.coeff_map, Polynomial.coeff_zero, q] at this
-    exact hk ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp this)
+  have bar : ∀ h : Polynomial ℤ, (∃ k, ¬ (p : ℤ) ∣ h.coeff k) → h.map q ≠ 0 := fun h ⟨k, hk⟩ h0 ↦
+    hk ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp (by simpa only [Polynomial.coeff_map, Polynomial.coeff_zero, q, eq_intCast] using congrArg (Polynomial.coeff · k) h0))
   have hmul_ne : (f * g).map q ≠ 0 := by
-    rw [Polynomial.map_mul]; exact mul_ne_zero hf_bar hg_bar
+    rw [Polynomial.map_mul]; exact mul_ne_zero (bar f hf) (bar g hg)
   obtain ⟨k, hk⟩ := Polynomial.support_nonempty.mpr hmul_ne
   refine ⟨k, fun hdvd ↦ ?_⟩
   have h0 : ((f * g).map q).coeff k = 0 := by
@@ -81,7 +71,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_172978.main := by
     intro μK μIm μC μBig hle hC heq; omega
   · -- 4. polyMu p (p^a * f) = a + polyMu p f
     intro p hp f a hf
-    have : Fact (Nat.Prime p) := ⟨hp⟩
     have hp_ne : ((p : ℤ) : Polynomial ℤ) ≠ 0 := by
       rw [← Polynomial.C_eq_intCast]
       exact Polynomial.C_ne_zero.mpr (Int.natCast_ne_zero.mpr hp.ne_zero)
@@ -90,7 +79,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_172978.main := by
     obtain ⟨h1, h2⟩ := polyMu_spec hp hf
     have hcoeff : ∀ k : ℕ, (((p : ℤ) : Polynomial ℤ) ^ a * f).coeff k = (p : ℤ) ^ a * f.coeff k := by
       intro k
-      rw [show ((p : ℤ) : Polynomial ℤ) ^ a = Polynomial.C ((p : ℤ) ^ a) by simp [Polynomial.C_eq_intCast]]
+      rw [show ((p : ℤ) : Polynomial ℤ) ^ a = Polynomial.C ((p : ℤ) ^ a) by simp]
       exact Polynomial.coeff_C_mul f
     refine polyMu_eq_of_dvd hp hmul_ne ?_ ?_
     · intro k; rw [hcoeff k, pow_add]; exact mul_dvd_mul_left _ (h1 k)
@@ -103,19 +92,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_172978.main := by
     have hadd : ∀ (p : ℕ), Nat.Prime p → ∀ (f g : Polynomial ℤ), f ≠ 0 → g ≠ 0 →
         polyMu p (f * g) = polyMu p f + polyMu p g := by
       intro p hp f g hf hg
-      have : Fact (Nat.Prime p) := ⟨hp⟩
       obtain ⟨hf1, hf2⟩ := polyMu_spec hp hf
       obtain ⟨hg1, hg2⟩ := polyMu_spec hp hg
       set mf := polyMu p f
       set mg := polyMu p g
-      let f₀ : Polynomial ℤ := Polynomial.ofFn (f.natDegree + 1) (fun i ↦ f.coeff i / (p : ℤ) ^ mf)
-      -- Construct exact primitive parts f₀, g₀ with f = C(p^mf) * f₀, g = C(p^mg) * g₀
       have hdiv_poly : ∀ (h : Polynomial ℤ) (m : ℕ), (∀ k, (p : ℤ) ^ m ∣ h.coeff k) →
           ∃ h₀ : Polynomial ℤ, h = Polynomial.C ((p : ℤ) ^ m) * h₀ := by
         intro h m hm
         refine ⟨∑ k ∈ h.support, Polynomial.monomial k (h.coeff k / (p : ℤ) ^ m), ?_⟩
         ext k
-        rw [Polynomial.coeff_C_mul, Polynomial.finset_sum_coeff]
+        rw [Polynomial.coeff_C_mul, Polynomial.finsetSum_coeff]
         by_cases hk : k ∈ h.support
         · rw [Finset.sum_eq_single k]
           · rw [Polynomial.coeff_monomial_same, Int.mul_ediv_cancel' (hm k)]
@@ -127,19 +113,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_172978.main := by
           rw [h0, mul_zero]
       obtain ⟨fp, hfp⟩ := hdiv_poly f mf hf1
       obtain ⟨gp, hgp⟩ := hdiv_poly g mg hg1
-      have hpmf_ne : (p : ℤ) ^ mf ≠ 0 := pow_ne_zero mf (by exact_mod_cast hp.ne_zero)
-      have hpmg_ne : (p : ℤ) ^ mg ≠ 0 := pow_ne_zero mg (by exact_mod_cast hp.ne_zero)
-      have hfp_prim : ∃ k, ¬ (p : ℤ) ∣ fp.coeff k := by
-        by_contra h; push Not at h; apply hf2; intro k
-        rw [hfp, Polynomial.coeff_C_mul, pow_succ]
-        exact mul_dvd_mul_left _ (h k)
-      have hgp_prim : ∃ k, ¬ (p : ℤ) ∣ gp.coeff k := by
-        by_contra h; push Not at h; apply hg2; intro k
-        rw [hgp, Polynomial.coeff_C_mul, pow_succ]
-        exact mul_dvd_mul_left _ (h k)
+      have prim : ∀ (h h₀ : Polynomial ℤ) (m : ℕ), h = Polynomial.C ((p : ℤ) ^ m) * h₀ →
+          ¬ (∀ k, (p : ℤ) ^ (m + 1) ∣ h.coeff k) → ∃ k, ¬ (p : ℤ) ∣ h₀.coeff k := by
+        intro h h₀ m he h2; by_contra hc; push Not at hc; apply h2; intro k
+        rw [he, Polynomial.coeff_C_mul, pow_succ]
+        exact mul_dvd_mul_left _ (hc k)
       have hfg_eq : f * g = Polynomial.C ((p : ℤ) ^ (mf + mg)) * (fp * gp) := by
         rw [hfp, hgp, pow_add, map_mul]; ring
-      obtain ⟨k0, hk0⟩ := prim_mul_not_dvd hp hfp_prim hgp_prim
+      obtain ⟨k0, hk0⟩ := prim_mul_not_dvd hp (prim f fp mf hfp hf2) (prim g gp mg hgp hg2)
       refine polyMu_eq_of_dvd hp (mul_ne_zero hf hg) ?_ ?_
       · intro k; rw [hfg_eq, Polynomial.coeff_C_mul]; exact dvd_mul_right _ _
       · intro hall

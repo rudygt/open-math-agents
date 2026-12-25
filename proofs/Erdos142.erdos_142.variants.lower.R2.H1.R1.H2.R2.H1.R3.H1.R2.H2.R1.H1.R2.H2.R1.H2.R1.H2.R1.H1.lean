@@ -47,6 +47,9 @@ lemma ap_free_iff_no_explicit {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
       exact hk'.ne (by simpa using zc)
     exact (hno ⟨a, d, hd, fun i hi => zs (zm i hi)⟩).elim
 
+lemma mem_of_eq {A : Finset ℕ} {y z : ℕ} (hz : z ∈ A) (h : y = z := by omega) :
+    y ∈ (A : Set ℕ) := by simpa [h] using hz
+
 end Erdos142TripleOverlap
 
 open Erdos142TripleOverlap
@@ -59,49 +62,28 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
   obtain ⟨hxs, hx2s, hxd, hxds, hxd2s⟩ := hxrest
   have hno := (ap_free_iff_no_explicit (A := (A : Set ℕ)) (k := 4) (by omega)).mp hfree
   apply hno
-  have mem_of_eq : ∀ {y z : ℕ}, z ∈ A → y = z → y ∈ (A : Set ℕ) := by
-    intro y z hz hyz
-    simpa [hyz] using hz
   rcases hratio with hcase | hcase | hcase | hcase | hcase | hcase
   · subst d
     refine ⟨x, s, hs, fun i hi => ?_⟩
     interval_cases i
-    · exact mem_of_eq hxA (by omega)
-    · exact mem_of_eq hxs (by omega)
-    · exact mem_of_eq hx2s (by omega)
-    · exact mem_of_eq hxd2s (by omega)
+    exacts [mem_of_eq hxA, mem_of_eq hxs, mem_of_eq hx2s, mem_of_eq hxd2s]
   · subst d
     refine ⟨x, s, hs, fun i hi => ?_⟩
     interval_cases i
-    · exact mem_of_eq hxA (by omega)
-    · exact mem_of_eq hxs (by omega)
-    · exact mem_of_eq hx2s (by omega)
-    · exact mem_of_eq hxds (by omega)
+    exacts [mem_of_eq hxA, mem_of_eq hxs, mem_of_eq hx2s, mem_of_eq hxds]
   · subst d
     refine ⟨x, s, hs, fun i hi => ?_⟩
     interval_cases i
-    · exact mem_of_eq hxA (by omega)
-    · exact mem_of_eq hxs (by omega)
-    · exact mem_of_eq hx2s (by omega)
-    · exact mem_of_eq hxd (by omega)
+    exacts [mem_of_eq hxA, mem_of_eq hxs, mem_of_eq hx2s, mem_of_eq hxd]
   · subst d
     refine ⟨x, 2 * s, by omega, fun i hi => ?_⟩
     interval_cases i
-    · exact mem_of_eq hxA (by omega)
-    · exact mem_of_eq hx2s (by omega)
-    · exact mem_of_eq hxd (by omega)
-    · exact mem_of_eq hxd2s (by omega)
+    exacts [mem_of_eq hxA, mem_of_eq hx2s, mem_of_eq hxd, mem_of_eq hxd2s]
   · have hdpos : 0 < d := by omega
     refine ⟨x, d, hdpos, fun i hi => ?_⟩
     interval_cases i
-    · exact mem_of_eq hxA (by omega)
-    · exact mem_of_eq hxd (by omega)
-    · exact mem_of_eq hxs (by omega)
-    · exact mem_of_eq hxds (by omega)
+    exacts [mem_of_eq hxA, mem_of_eq hxd, mem_of_eq hxs, mem_of_eq hxds]
   · have hqpos : 0 < d - s := by omega
     refine ⟨x + s, d - s, hqpos, fun i hi => ?_⟩
     interval_cases i
-    · exact mem_of_eq hxs (by omega)
-    · exact mem_of_eq hxd (by omega)
-    · exact mem_of_eq hx2s (by omega)
-    · exact mem_of_eq hxds (by omega)
+    exacts [mem_of_eq hxs, mem_of_eq hxd, mem_of_eq hx2s, mem_of_eq hxds]

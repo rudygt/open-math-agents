@@ -67,6 +67,10 @@ lemma mo350107_blk {k : ℕ} (x0 y0 : Fin k → Bool) (s1 s2 : ℕ) :
     intro w; unfold mo350107S2; congr 1; ext j
     simp [hDdef]
   rw [hD, hDc, ← card_powersetCard, ← card_powersetCard, ← card_product]
+  have fAB : ∀ A B, A ⊆ D → B ⊆ Dᶜ →
+      (D.filter fun j => (if j ∈ A ∪ B then !x0 j else x0 j) ≠ x0 j) = A ∧
+      (Dᶜ.filter fun j => (if j ∈ A ∪ B then !x0 j else x0 j) ≠ x0 j) = B := by
+    intro A B hA hB; constructor <;> ext j <;> by_cases hjA : j ∈ A <;> by_cases hjB : j ∈ B <;> simp [hjA, hjB] <;> grind [mem_compl]
   apply card_nbij' (fun w => (D.filter fun j => w j ≠ x0 j, Dᶜ.filter fun j => w j ≠ x0 j))
     (fun p j => if j ∈ p.1 ∪ p.2 then !x0 j else x0 j)
   · intro w hw
@@ -79,60 +83,16 @@ lemma mo350107_blk {k : ℕ} (x0 y0 : Fin k → Bool) (s1 s2 : ℕ) :
     simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard] at hp
     obtain ⟨⟨hA, hA1⟩, ⟨hB, hB2⟩⟩ := hp
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq]
-    have fA : (D.filter fun j => (if j ∈ A ∪ B then !x0 j else x0 j) ≠ x0 j) = A := by
-      ext j; simp only [mem_filter, mem_union]
-      constructor
-      · rintro ⟨hj, h⟩
-        by_cases hjA : j ∈ A
-        · exact hjA
-        · by_cases hjB : j ∈ B
-          · exact absurd hj (mem_compl.mp (hB hjB))
-          · simp [hjA, hjB] at h
-      · intro hjA; refine ⟨hA hjA, ?_⟩; simp [hjA]
-    have fB : (Dᶜ.filter fun j => (if j ∈ A ∪ B then !x0 j else x0 j) ≠ x0 j) = B := by
-      ext j; simp only [mem_filter, mem_union]
-      constructor
-      · rintro ⟨hj, h⟩
-        by_cases hjB : j ∈ B
-        · exact hjB
-        · by_cases hjA : j ∈ A
-          · exact absurd (hA hjA) (mem_compl.mp hj)
-          · simp [hjA, hjB] at h
-      · intro hjB; refine ⟨hB hjB, ?_⟩; simp [hjB]
+    obtain ⟨fA, fB⟩ := fAB A B hA hB
     exact ⟨by rw [e1, fA, hA1], by rw [e2, fB, hB2]⟩
   · intro w _
     funext j
     simp only [mem_union, mem_filter, mem_compl]
-    by_cases hj : j ∈ D
-    · by_cases h : w j = x0 j
-      · simp [hj, h]
-      · simp [hj, h]; cases hw : w j <;> cases hx : x0 j <;> simp_all
-    · by_cases h : w j = x0 j
-      · simp [hj, h]
-      · simp [hj, h]; cases hw : w j <;> cases hx : x0 j <;> simp_all
+    by_cases j ∈ D <;> cases w j <;> cases x0 j <;> simp [*]
   · rintro ⟨A, B⟩ hp
     simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard] at hp
     obtain ⟨⟨hA, -⟩, ⟨hB, -⟩⟩ := hp
-    simp only [Prod.mk.injEq]
-    constructor
-    · ext j; simp only [mem_filter, mem_union]
-      constructor
-      · rintro ⟨hj, h⟩
-        by_cases hjA : j ∈ A
-        · exact hjA
-        · by_cases hjB : j ∈ B
-          · exact absurd hj (mem_compl.mp (hB hjB))
-          · simp [hjA, hjB] at h
-      · intro hjA; refine ⟨hA hjA, ?_⟩; simp [hjA]
-    · ext j; simp only [mem_filter, mem_union]
-      constructor
-      · rintro ⟨hj, h⟩
-        by_cases hjB : j ∈ B
-        · exact hjB
-        · by_cases hjA : j ∈ A
-          · exact absurd (hA hjA) (mem_compl.mp hj)
-          · simp [hjA, hjB] at h
-      · intro hjB; refine ⟨hB hjB, ?_⟩; simp [hjB]
+    exact Prod.ext_iff.mpr (fAB A B hA hB)
 
 end OMA.Helpers
 

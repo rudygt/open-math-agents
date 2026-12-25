@@ -36,9 +36,7 @@ lemma part1 (n : ℕ) (hn : 1 ≤ n) :
     intro i hi
     rw [Finset.mem_range] at hi
     have : i + (m - i) = m := by omega
-    calc i * catalan i * catalan (m - i) + (m - i) * catalan i * catalan (m - i)
-        = (i + (m - i)) * (catalan i * catalan (m - i)) := by ring
-      _ = m * (catalan i * catalan (m - i)) := by rw [this]
+    linear_combination (catalan i * catalan (m - i)) * this
   rw [hcat]
   -- LHS = choose (2m+3) (m+1) = (2m+3) * catalan (m+1)
   have hpascal : (2 * (m + 1)).choose (m + 1) + (2 * (m + 1)).choose (m + 1 - 1) =
@@ -59,16 +57,10 @@ lemma part1 (n : ℕ) (hn : 1 ≤ n) :
   rw [hsym] at hsm
   rw [hpascal]
   have key : (2 * m + 3).choose (m + 1) * (m + 2) = ((2 * m + 3) * catalan (m + 1)) * (m + 2) := by
-    calc (2 * m + 3).choose (m + 1) * (m + 2) = (2 * m + 2 + 1) * (2 * m + 2).choose (m + 1) := by
-          rw [hsm]
-      _ = ((2 * m + 3) * catalan (m + 1)) * (m + 2) := by rw [← hc]; ring
+    linear_combination hsm.symm + (2 * m + 3) * hc.symm
   have hval := Nat.eq_of_mul_eq_mul_right (by omega : 0 < m + 2) key
   rw [hval]
-  calc (2 * m + 3) * catalan (m + 1) = 3 * catalan (m + 1) + 2 * (m * catalan (m + 1)) := by ring
-    _ = 3 * catalan (m + 1) + 2 * (2 * ∑ i ∈ Finset.range (m + 1), i * catalan i * catalan (m - i)) := by
-          rw [h2S]
-    _ = 3 * catalan (m + 1) + 4 * ∑ i ∈ Finset.range (m + 1), i * catalan i * catalan (m - i) := by
-          ring
+  linear_combination 2 * h2S.symm
 
 /-! ### Identity (2) -/
 
@@ -82,9 +74,7 @@ def B (r : ℕ) : ℕ → ℤ
 
 lemma pow_rec (r : ℕ) : catalanSeries ^ (r + 1) = catalanSeries ^ r + X * catalanSeries ^ (r + 2) := by
   have h := catalanSeries_sq_mul_X_add_one
-  calc catalanSeries ^ (r + 1) = catalanSeries ^ r * catalanSeries := pow_succ _ _
-    _ = catalanSeries ^ r * (catalanSeries ^ 2 * X + 1) := by rw [h]
-    _ = catalanSeries ^ r + X * catalanSeries ^ (r + 2) := by ring
+  rw [pow_succ]; nth_rw 2 [← h]; ring
 
 lemma a_zero (r : ℕ) : a r 0 = 1 := by
   unfold a

@@ -69,7 +69,7 @@ theorem F_rec (m : ℕ) :
     C ((m : ℚ) + 1) * (X * F (m + 1)) = F m - Fp m + C (m : ℚ) * (X * F m) := by
   ext k
   rcases k with _ | k
-  · cases m <;> simp [F, Fp] <;> rw [div_self (hf _), div_self (hf _)] <;> ring
+  · cases m <;> simp [F, Fp, div_self (hf _)]
   · rw [coeff_C_mul, coeff_succ_X_mul, map_add, map_sub, coeff_C_mul, coeff_succ_X_mul]
     cases m with
     | zero => simp [F, Fp, coeff_one, add_comm]
@@ -100,18 +100,9 @@ theorem R_Fp (m : ℕ) : R m * Fp m = F m := by
     have key := key_rec m h1
     have hF := F_rec m
     have hmul : C ((m : ℚ) + 1) * X * (R (m + 1) * F m) = C ((m : ℚ) + 1) * X * F (m + 1) := by
-      calc C ((m : ℚ) + 1) * X * (R (m + 1) * F m)
-          = (C ((m : ℚ) + 1) * (X * (R (m + 1) * R m))) * Fp m := by rw [← ih]; ring
-        _ = (R m - 1 + C (m : ℚ) * (X * R m)) * Fp m := by rw [key]
-        _ = R m * Fp m - Fp m + C (m : ℚ) * (X * (R m * Fp m)) := by ring
-        _ = C ((m : ℚ) + 1) * (X * F (m + 1)) := by rw [ih, hF]
-        _ = C ((m : ℚ) + 1) * X * F (m + 1) := by ring
-    have hne : C ((m : ℚ) + 1) * X ≠ 0 := by
-      refine mul_ne_zero ?_ X_ne_zero
-      intro h
-      have := congrArg (constantCoeff) h
-      simp at this
-      linarith
+      rw [← ih] at hF ⊢; linear_combination Fp m * key - hF
+    have hne : C ((m : ℚ) + 1) * X ≠ 0 :=
+      mul_ne_zero ((map_ne_zero_iff _ C_injective).mpr (by positivity)) X_ne_zero
     exact mul_left_cancel₀ hne hmul
 
 /-- The g.f. `Σ (n+1)(n+5)!/24 x^n`. -/
@@ -138,7 +129,6 @@ theorem B_eq : F 4 * PowerSeries.mk a = G := by
     ring
   rw [hs, ha, show n + 6 = (n + 5) + 1 by ring, Nat.factorial_succ (n + 5)]
   norm_num [Nat.factorial]
-  push_cast
   ring
 
 theorem G_rel : C (5 : ℚ) * (F 5 - F 4) = X * G := by
@@ -152,7 +142,6 @@ theorem G_rel : C (5 : ℚ) * (F 5 - F 4) = X * G := by
     rw [show 5 + (k + 1) = (k + 5) + 1 by ring, show 4 + (k + 1) = k + 5 by ring,
       Nat.factorial_succ (k + 5)]
     norm_num [Nat.factorial]
-    push_cast
     ring
 
 theorem Xc : X * PowerSeries.mk (fun n => 5 * T 5 (n + 1)) = C (5 : ℚ) * (R 5 - 1) := by
@@ -168,25 +157,15 @@ open OMA.S_oeis_a177354 OMA.A177354Proof PowerSeries
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a177354.main := by
   intro n
-  have h3 : R 5 * F 4 = F 5 := OMA.A177354Proof.R_Fp 5
-  have hc := OMA.A177354Proof.Xc
-  have hg := OMA.A177354Proof.G_rel
-  have hb := OMA.A177354Proof.B_eq
-  have hmul : X * OMA.A177354Proof.F 4 * PowerSeries.mk (fun n => 5 * T 5 (n + 1)) =
-      X * OMA.A177354Proof.F 4 * PowerSeries.mk a := by
-    calc X * OMA.A177354Proof.F 4 * PowerSeries.mk (fun n => 5 * T 5 (n + 1))
-        = OMA.A177354Proof.F 4 * (X * PowerSeries.mk (fun n => 5 * T 5 (n + 1))) := by ring
-      _ = OMA.A177354Proof.F 4 * (C (5 : ℚ) * (OMA.A177354Proof.R 5 - 1)) := by rw [hc]
-      _ = C (5 : ℚ) * (OMA.A177354Proof.R 5 * OMA.A177354Proof.F 4 - OMA.A177354Proof.F 4) := by ring
-      _ = C (5 : ℚ) * (OMA.A177354Proof.F 5 - OMA.A177354Proof.F 4) := by rw [h3]
-      _ = X * OMA.A177354Proof.G := hg
-      _ = X * (OMA.A177354Proof.F 4 * PowerSeries.mk a) := by rw [hb]
-      _ = X * OMA.A177354Proof.F 4 * PowerSeries.mk a := by ring
-  have hne : X * OMA.A177354Proof.F 4 ≠ 0 := by
-    refine mul_ne_zero X_ne_zero ?_
-    intro h
-    have := congrArg (coeff 0) h
-    simp [OMA.A177354Proof.F, Nat.factorial_ne_zero] at this
+  have h3 : R 5 * F 4 = F 5 := R_Fp 5
+  have hc := Xc
+  have hg := G_rel
+  have hb := B_eq
+  have hmul : X * F 4 * PowerSeries.mk (fun n => 5 * T 5 (n + 1)) =
+      X * F 4 * PowerSeries.mk a := by
+    linear_combination F 4 * hc + C (5:ℚ) * h3 + hg - X * hb
+  have hne : X * F 4 ≠ 0 :=
+    mul_ne_zero X_ne_zero fun h => by simpa [F, Nat.factorial_ne_zero] using congrArg (coeff 0) h
   have h := congrArg (coeff n) (mul_left_cancel₀ hne hmul)
   simp only [coeff_mk] at h
   rw [A111532, ← h]

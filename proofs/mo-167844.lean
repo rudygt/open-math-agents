@@ -28,32 +28,18 @@ lemma sum1 {S : Type} [CommSemiring S] (f : (ℚ × ZMod 2) →+* S) :
 
 lemma e_eq {S : Type} [CommSemiring S] (f g : (ℚ × ZMod 2) →+* S) :
     f (0, 1) = g (0, 1) := by
-  have a1 : f (0, 1) = g (0, 1) * f (0, 1) := by
-    calc f (0, 1) = (g (1, 0) + g (0, 1)) * f (0, 1) := by rw [sum1, one_mul]
-      _ = g (0, 1) * f (0, 1) := by rw [add_mul, xe g f, zero_add]
-  have a2 : g (0, 1) = g (0, 1) * f (0, 1) := by
-    calc g (0, 1) = g (0, 1) * (f (1, 0) + f (0, 1)) := by rw [sum1, mul_one]
-      _ = g (0, 1) * f (0, 1) := by rw [mul_add, mul_comm (g (0, 1)) (f (1, 0)), xe f g, zero_add]
-  rw [a1, ← a2]
+  rw [← one_mul (f (0, 1)), ← sum1 g, add_mul, xe g f, zero_add]; conv_rhs => rw [← mul_one (g (0, 1)), ← sum1 f, mul_add, mul_comm _ (f (1, 0)), xe f g, zero_add]
 
 lemma x_eq {S : Type} [CommSemiring S] (f g : (ℚ × ZMod 2) →+* S) :
     f (1, 0) = g (1, 0) := by
-  have a1 : f (1, 0) = f (1, 0) * g (1, 0) := by
-    calc f (1, 0) = f (1, 0) * (g (1, 0) + g (0, 1)) := by rw [sum1, mul_one]
-      _ = f (1, 0) * g (1, 0) := by rw [mul_add, xe f g, add_zero]
-  have a2 : g (1, 0) = f (1, 0) * g (1, 0) := by
-    calc g (1, 0) = (f (1, 0) + f (0, 1)) * g (1, 0) := by rw [sum1, one_mul]
-      _ = f (1, 0) * g (1, 0) := by
-        rw [add_mul, mul_comm (f (0, 1)) (g (1, 0)), xe g f, add_zero]
-  rw [a1, ← a2]
+  conv_lhs => rw [← mul_one (f (1, 0)), ← sum1 g, mul_add, xe f g, add_zero]
+  conv_rhs => rw [← one_mul (g (1, 0)), ← sum1 f, add_mul, mul_comm (f (0, 1)), xe g f, add_zero]
 
 lemma neg_eq {S : Type} [CommSemiring S] (f g : (ℚ × ZMod 2) →+* S) (z : ℚ × ZMod 2)
     (h : f z = g z) : f (-z) = g (-z) := by
   have hf : f (-z) + f z = 0 := by rw [← map_add, neg_add_cancel, map_zero]
   have hg : g z + g (-z) = 0 := by rw [← map_add, add_neg_cancel, map_zero]
-  calc f (-z) = f (-z) + (g z + g (-z)) := by rw [hg, add_zero]
-    _ = (f (-z) + f z) + g (-z) := by rw [h, add_assoc]
-    _ = g (-z) := by rw [hf, zero_add]
+  rw [← add_zero (f _), ← hg, ← h, ← add_assoc, hf, zero_add]
 
 lemma int_eq {S : Type} [CommSemiring S] (f g : (ℚ × ZMod 2) →+* S) (n : ℤ) :
     f (n : ℚ × ZMod 2) = g (n : ℚ × ZMod 2) := by

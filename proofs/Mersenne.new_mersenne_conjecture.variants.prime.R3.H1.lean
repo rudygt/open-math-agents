@@ -123,6 +123,17 @@ private theorem noW {p : ℕ} (hs : ¬ Mersenne.Nat.IsSpecialForm p)
     (hw : ¬ Nat.Prime ((2^p+1)/3)) : NewMersenneConjectureStatement p :=
   ⟨fun h => (hw h.2.2).elim, fun h => (hs h.2).elim, fun h => (hs h.2).elim⟩
 
+private theorem noL {p : ℕ}
+    (hs : ¬ Mersenne.Nat.IsSpecialForm p := by exact ordinary (by decide) (by decide +kernel))
+    (hl : ¬ LucasLehmerTest p := by norm_num) (h3 : 3 ≤ p := by decide) :
+    NewMersenneConjectureStatement p :=
+  noM hs fun h => hl (lucas_lehmer_necessity _ h3 h)
+
+private theorem bothL {p : ℕ} (hs : Mersenne.Nat.IsSpecialForm p)
+    (hw : Nat.Prime ((2^p+1)/3) := by norm_num) (hl : LucasLehmerTest p := by norm_num) (h1 : 1 < p := by decide)
+    (ho : Odd p := by norm_num [Nat.odd_iff]) : NewMersenneConjectureStatement p :=
+  both hs (lucas_lehmer_sufficiency _ h1 hl) hw ho
+
 private theorem small67 : NewMersenneConjectureStatement 67 := by
   have hm : ¬(mersenne 67).Prime := fun h =>
     (by norm_num : ¬ LucasLehmerTest 67) (lucas_lehmer_necessity _ (by decide) h)
@@ -136,62 +147,35 @@ theorem OMA.solution : OMA.R_Mersenne_new_mersenne_conjecture_variants_prime_R3.
   intro p hp ho hb
   have hlo := hp.two_le
   interval_cases p <;> norm_num at hp <;> norm_num [Nat.odd_iff] at ho
-  · exact both ⟨1, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      (by norm_num) (by norm_num [Nat.odd_iff])
-  · exact both ⟨2, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      (by norm_num) (by norm_num [Nat.odd_iff])
-  · exact both ⟨3, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      (by norm_num) (by norm_num [Nat.odd_iff])
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 11) (lucas_lehmer_necessity _ (by decide) h))
-  · exact both ⟨2, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      (by norm_num) (by norm_num [Nat.odd_iff])
-  · exact both ⟨4, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      (by norm_num) (by norm_num [Nat.odd_iff])
-  · exact both ⟨2, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      (by norm_num) (by norm_num [Nat.odd_iff])
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 23) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 29) (lucas_lehmer_necessity _ (by decide) h))
-  · exact both ⟨5, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      prime_715827883 (by norm_num [Nat.odd_iff])
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 37) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 41) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 43) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 47) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 53) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 59) (lucas_lehmer_necessity _ (by decide) h))
-  · exact both ⟨3, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      prime_768614336404564651 (by norm_num [Nat.odd_iff])
+  · exact bothL ⟨1, by norm_num⟩
+  · exact bothL ⟨2, by norm_num⟩
+  · exact bothL ⟨3, by norm_num⟩
+  · exact noL
+  · exact bothL ⟨2, by norm_num⟩
+  · exact bothL ⟨4, by norm_num⟩
+  · exact bothL ⟨2, by norm_num⟩
+  · exact noL
+  · exact noL
+  · exact bothL ⟨5, by norm_num⟩ prime_715827883
+  · exact noL
+  · exact noL
+  · exact noL
+  · exact noL
+  · exact noL
+  · exact noL
+  · exact bothL ⟨3, by norm_num⟩ prime_768614336404564651
   · exact small67
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 71) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 73) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 79) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 83) (lucas_lehmer_necessity _ (by decide) h))
+  · exact noL
+  · exact noL
+  · exact noL
+  · exact noL
   · exact noW (ordinary (by decide) (by decide +kernel))
       (Nat.not_prime_of_dvd_of_ne (m := 179) (by decide) (by decide) (by decide))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 97) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 101) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 103) (lucas_lehmer_necessity _ (by decide) h))
+  · exact noL
+  · exact noL
+  · exact noL
   · exact noW (ordinary (by decide) (by decide +kernel))
       (Nat.not_prime_of_dvd_of_ne (m := 643) (by decide) (by decide) (by decide))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 109) (lucas_lehmer_necessity _ (by decide) h))
-  · exact noM (ordinary (by decide) (by decide +kernel)) (fun h =>
-      (by norm_num : ¬ LucasLehmerTest 113) (lucas_lehmer_necessity _ (by decide) h))
-  · exact both ⟨7, by norm_num⟩ (lucas_lehmer_sufficiency _ (by decide) (by norm_num))
-      prime_56713727820156410577229101238628035243 (by norm_num [Nat.odd_iff])
+  · exact noL
+  · exact noL
+  · exact bothL ⟨7, by norm_num⟩ prime_56713727820156410577229101238628035243

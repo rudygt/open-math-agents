@@ -14,6 +14,10 @@ variable {G : Type} [AddCommGroup G]
 def TP (l : List G) : Prop := ∀ i j : ℕ, i < j → j ≤ l.length →
   (l.take i).sum = (l.take j).sum → i = 0 ∧ j = l.length
 
+theorem perm {P Q : G → Prop} (h : ∃ l : List G, l.Nodup ∧ (∀ x, x ∈ l ↔ P x) ∧ TP l)
+    (e : ∀ x, P x ↔ Q x) : ∃ l : List G, l.Nodup ∧ (∀ x, x ∈ l ↔ Q x) ∧ TP l :=
+  let ⟨l, hn, hm, ht⟩ := h; ⟨l, hn, fun x => (hm x).trans (e x), ht⟩
+
 theorem mk4 (x1 x2 x3 x4 : G)
     (H : x1 ≠ 0 ∧ x2 ≠ 0 ∧ x3 ≠ 0 ∧ x4 ≠ 0 ∧ x1 ≠ x2 ∧ x1 ≠ x3 ∧ x1 ≠ x4 ∧ x2 ≠ x3 ∧ x2 ≠ x4 ∧
       x3 ≠ x4 ∧ x1 + x2 ≠ 0 ∧ x2 + x3 ≠ 0 ∧ x3 + x4 ≠ 0 ∧ x1 + x2 + x3 ≠ 0 ∧
@@ -49,13 +53,10 @@ theorem key3 (a b c : G) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (dab : a �
     (dbc : b ≠ c) :
     ∃ l : List G, l.Nodup ∧ (∀ x, x ∈ l ↔ x = a ∨ x = b ∨ x = c) ∧ TP l := by
   by_cases p1 : a + b = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk3 a c b (by and_intros <;> grind)
-    exact ⟨l, hn, fun x => (hm x).trans (by tauto), ht⟩
+  · exact perm (mk3 a c b (by and_intros <;> grind)) fun _ => by tauto
   by_cases p2 : a + c = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk3 a b c (by and_intros <;> grind)
-    exact ⟨l, hn, fun x => (hm x).trans (by tauto), ht⟩
-  · obtain ⟨l, hn, hm, ht⟩ := mk3 b a c (by and_intros <;> grind)
-    exact ⟨l, hn, fun x => (hm x).trans (by tauto), ht⟩
+  · exact perm (mk3 a b c (by and_intros <;> grind)) fun _ => by tauto
+  · exact perm (mk3 b a c (by and_intros <;> grind)) fun _ => by tauto
 
 /-- The case where the total sum equals `x`. -/
 theorem caseT (x y z w : G) (hx : x ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0) (hw : w ≠ 0)
@@ -63,13 +64,10 @@ theorem caseT (x y z w : G) (hx : x ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0) (hw : w
     (hT : y + z + w = 0) :
     ∃ l : List G, l.Nodup ∧ (∀ v, v ∈ l ↔ v = x ∨ v = y ∨ v = z ∨ v = w) ∧ TP l := by
   by_cases p1 : x + y = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 z x w y (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (mk4 z x w y (by and_intros <;> grind)) fun _ => by tauto
   by_cases p2 : x + z = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 y x w z (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 y x z w (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (mk4 y x w z (by and_intros <;> grind)) fun _ => by tauto
+  · exact perm (mk4 y x z w (by and_intros <;> grind)) fun _ => by tauto
 
 theorem key4 (a b c d : G) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0)
     (dab : a ≠ b) (dac : a ≠ c) (dad : a ≠ d) (dbc : b ≠ c) (dbd : b ≠ d) (dcd : c ≠ d) :
@@ -77,26 +75,18 @@ theorem key4 (a b c d : G) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hd : d 
   by_cases tA : b + c + d = 0
   · exact caseT a b c d ha hb hc hd dab dac dad dbc dbd dcd tA
   by_cases tB : a + c + d = 0
-  · obtain ⟨l, hn, hm, ht⟩ := caseT b a c d hb ha hc hd dab.symm dbc dbd dac dad dcd tB
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (caseT b a c d hb ha hc hd dab.symm dbc dbd dac dad dcd tB) fun _ => by tauto
   by_cases tC : a + b + d = 0
-  · obtain ⟨l, hn, hm, ht⟩ := caseT c a b d hc ha hb hd dac.symm dbc.symm dcd dab dad dbd tC
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (caseT c a b d hc ha hb hd dac.symm dbc.symm dcd dab dad dbd tC) fun _ => by tauto
   by_cases tD : a + b + c = 0
-  · obtain ⟨l, hn, hm, ht⟩ :=
-      caseT d a b c hd ha hb hc dad.symm dbd.symm dcd.symm dab dac dbc tD
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (caseT d a b c hd ha hb hc dad.symm dbd.symm dcd.symm dab dac dbc tD) fun _ => by tauto
   by_cases p1 : a + b = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 a c b d (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (mk4 a c b d (by and_intros <;> grind)) fun _ => by tauto
   by_cases p2 : b + c = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 b a c d (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (mk4 b a c d (by and_intros <;> grind)) fun _ => by tauto
   by_cases p3 : c + d = 0
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 a c b d (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
-  · obtain ⟨l, hn, hm, ht⟩ := mk4 a b c d (by and_intros <;> grind)
-    exact ⟨l, hn, fun v => (hm v).trans (by tauto), ht⟩
+  · exact perm (mk4 a c b d (by and_intros <;> grind)) fun _ => by tauto
+  · exact perm (mk4 a b c d (by and_intros <;> grind)) fun _ => by tauto
 
 end OMA_H1_aux
 
@@ -126,11 +116,9 @@ theorem OMA.solution : OMA.R_arxiv_2203_16658_R2.H1 := by
     all_goals grind
   · obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hS
     simp at h0
-    obtain ⟨l, hn, hm, ht⟩ := key3 a b c (by grind) (by grind) (by grind) hab hac hbc
-    exact ⟨l, hn, fun x => (hm x).trans (by simp), ht⟩
+    exact perm (key3 a b c (by grind) (by grind) (by grind) hab hac hbc) fun _ => by simp
   · obtain ⟨a, t, hat, rfl, ht3⟩ := Finset.card_eq_succ.mp hS
     obtain ⟨b, c, d, hbc, hbd, hcd, rfl⟩ := Finset.card_eq_three.mp ht3
     simp at h0 hat
-    obtain ⟨l, hn, hm, ht⟩ := key4 a b c d (by grind) (by grind) (by grind) (by grind)
-      (by grind) (by grind) (by grind) hbc hbd hcd
-    exact ⟨l, hn, fun x => (hm x).trans (by simp), ht⟩
+    exact perm (key4 a b c d (by grind) (by grind) (by grind) (by grind)
+      (by grind) (by grind) (by grind) hbc hbd hcd) fun _ => by simp

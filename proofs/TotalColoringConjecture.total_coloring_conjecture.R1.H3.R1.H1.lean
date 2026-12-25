@@ -27,28 +27,17 @@ private lemma totalChromaticNumber_le_of_copy {V W : Type} [Fintype V] [Fintype 
   obtain ⟨c, hvv, hee, hve⟩ := hcol
   refine Nat.sInf_le ⟨Sum.elim (fun v => c (Sum.inl (φ v))) (fun e => c (Sum.inr (φ.mapEdgeSet e))),
     ?_, ?_, ?_⟩
-  · intro u v huv
-    exact hvv (φ u) (φ v) (φ.toHom.map_rel huv)
-  · intro e₁ e₂ hne' ⟨v, hv₁, hv₂⟩
-    have hneMap : φ.mapEdgeSet e₁ ≠ φ.mapEdgeSet e₂ := fun h => hne' (φ.mapEdgeSet.injective h)
-    have hm₁ : φ v ∈ ((φ.mapEdgeSet e₁ : H.edgeSet) : Sym2 W) := Sym2.mem_map.mpr ⟨v, hv₁, rfl⟩
-    have hm₂ : φ v ∈ ((φ.mapEdgeSet e₂ : H.edgeSet) : Sym2 W) := Sym2.mem_map.mpr ⟨v, hv₂, rfl⟩
-    exact hee (φ.mapEdgeSet e₁) (φ.mapEdgeSet e₂) hneMap ⟨φ v, hm₁, hm₂⟩
-  · intro v e hv
-    have hm : φ v ∈ ((φ.mapEdgeSet e : H.edgeSet) : Sym2 W) := Sym2.mem_map.mpr ⟨v, hv, rfl⟩
-    exact hve (φ v) (φ.mapEdgeSet e) hm
+  · exact fun u v huv => hvv _ _ (φ.toHom.map_rel huv)
+  · exact fun e₁ e₂ hne' ⟨v, hv₁, hv₂⟩ => hee _ _ (fun h => hne' (φ.mapEdgeSet.injective h))
+      ⟨φ v, Sym2.mem_map.mpr ⟨v, hv₁, rfl⟩, Sym2.mem_map.mpr ⟨v, hv₂, rfl⟩⟩
+  · exact fun v e hv => hve _ _ (Sym2.mem_map.mpr ⟨v, hv, rfl⟩)
 
 private def doubleGraph {V : Type} [Fintype V] (Δ : ℕ) (G : SimpleGraph V) [DecidableRel G.Adj] :
     SimpleGraph (V × Bool) where
   Adj p q := (p.2 = q.2 ∧ G.Adj p.1 q.1) ∨ (p.1 = q.1 ∧ p.2 ≠ q.2 ∧ G.degree p.1 < Δ)
   symm := ⟨fun p q h => by
-    rcases h with ⟨hb, hadj⟩ | ⟨hv, hb, hdeg⟩
-    · exact Or.inl ⟨hb.symm, G.adj_symm hadj⟩
-    · exact Or.inr ⟨hv.symm, hb.symm, hv ▸ hdeg⟩⟩
-  loopless := ⟨fun p h => by
-    rcases h with ⟨_, hadj⟩ | ⟨_, hb, _⟩
-    · exact G.irrefl hadj
-    · exact hb rfl⟩
+    rcases h with h | ⟨hv, h⟩ <;> [exact .inl ⟨h.1.symm, h.2.symm⟩; exact .inr ⟨hv.symm, Ne.symm h.1, hv ▸ h.2⟩]⟩
+  loopless := ⟨fun p h => by rcases h with ⟨_, h⟩ | ⟨_, h, _⟩ <;> [exact G.irrefl h; exact h rfl]⟩
 
 private instance doubleGraphDecidable {V : Type} [Fintype V] [DecidableEq V] (Δ : ℕ)
     (G : SimpleGraph V) [DecidableRel G.Adj] : DecidableRel (doubleGraph Δ G).Adj :=
@@ -70,18 +59,7 @@ private lemma doubleGraph_degree_lt {V : Type} [Fintype V] [DecidableEq V] {Δ :
     rw [SimpleGraph.mem_neighborFinset, Finset.mem_insert, Finset.mem_map]
     change ((b = c ∧ G.Adj v w) ∨ (v = w ∧ b ≠ c ∧ G.degree v < Δ)) ↔
       ((w, c) = (v, !b) ∨ ∃ a ∈ G.neighborFinset v, (a, b) = (w, c))
-    constructor
-    · rintro (⟨hb, hadj⟩ | ⟨hv, hb, _⟩)
-      · exact Or.inr ⟨w, (G.mem_neighborFinset v w).mpr hadj, Prod.ext rfl hb⟩
-      · refine Or.inl (Prod.ext hv.symm ?_)
-        cases b <;> cases c <;> first | exact absurd rfl hb | rfl
-    · rintro (heq | ⟨a, ha, heq⟩)
-      · rcases Prod.mk.inj heq with ⟨hw, hc⟩
-        refine Or.inr ⟨hw.symm, ?_, hlt⟩
-        rw [hc]
-        cases b <;> decide
-      · rcases Prod.mk.inj heq with ⟨ha', hc⟩
-        exact Or.inl ⟨hc, ha' ▸ (G.mem_neighborFinset v a).mp ha⟩
+    cases b <;> cases c <;> simp only [Bool.false_eq_true, Bool.not_false, Bool.not_true, Prod.mk.injEq, and_false, and_self, and_true, eq_comm, exists_eq_right', exists_false, false_and, false_or, hlt, mem_neighborFinset, ne_eq, not_false_eq_true, not_true_eq_false, or_false, true_and]
   have hnotmem : (v, !b) ∉ S := by
     rw [Finset.mem_map]
     rintro ⟨a, -, heq⟩
@@ -100,13 +78,7 @@ private lemma doubleGraph_degree_ge {V : Type} [Fintype V] [DecidableEq V] {Δ :
     rw [SimpleGraph.mem_neighborFinset, Finset.mem_map]
     change ((b = c ∧ G.Adj v w) ∨ (v = w ∧ b ≠ c ∧ G.degree v < Δ)) ↔
       ∃ a ∈ G.neighborFinset v, (a, b) = (w, c)
-    constructor
-    · rintro (⟨hb, hadj⟩ | ⟨_, _, hlt⟩)
-      · exact ⟨w, (G.mem_neighborFinset v w).mpr hadj, Prod.ext rfl hb⟩
-      · exact absurd hlt hge
-    · rintro ⟨a, ha, heq⟩
-      rcases Prod.mk.inj heq with ⟨ha', hc⟩
-      exact Or.inl ⟨hc, ha' ▸ (G.mem_neighborFinset v a).mp ha⟩
+    simp only [ne_eq, hge, and_comm, false_and, or_false, mem_neighborFinset, eq_comm, Prod.mk.injEq, ↓existsAndEq, true_and]
   rw [← SimpleGraph.card_neighborFinset_eq_degree, hnf, Finset.card_map,
     G.card_neighborFinset_eq_degree]
 

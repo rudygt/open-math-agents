@@ -61,28 +61,13 @@ theorem key3s (a b c k : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
   rcases Nat.lt_or_gt_of_ne hab with h1 | h1 <;> rcases Nat.lt_or_gt_of_ne hac with h2 | h2 <;>
     rcases Nat.lt_or_gt_of_ne hbc with h3 | h3
   · exact key3 a b c k ha h1 h3 hea heb hec hc' h
-  · exact key3 a c b k ha h2 h3 hea hec heb hb' (by
-      calc (a + 1) * (c + 1) * (b + 1) = (a + 1) * (b + 1) * (c + 1) := by ring
-        _ = a * b * c * k + 1 := h
-        _ = a * c * b * k + 1 := by ring)
+  · exact key3 a c b k ha h2 h3 hea hec heb hb' (by linear_combination h)
   · omega
-  · exact key3 c a b k hc h2 h1 hec hea heb hb' (by
-      calc (c + 1) * (a + 1) * (b + 1) = (a + 1) * (b + 1) * (c + 1) := by ring
-        _ = a * b * c * k + 1 := h
-        _ = c * a * b * k + 1 := by ring)
-  · exact key3 b a c k hb h1 h2 heb hea hec hc' (by
-      calc (b + 1) * (a + 1) * (c + 1) = (a + 1) * (b + 1) * (c + 1) := by ring
-        _ = a * b * c * k + 1 := h
-        _ = b * a * c * k + 1 := by ring)
+  · exact key3 c a b k hc h2 h1 hec hea heb hb' (by linear_combination h)
+  · exact key3 b a c k hb h1 h2 heb hea hec hc' (by linear_combination h)
   · omega
-  · exact key3 b c a k hb h3 h2 heb hec hea ha' (by
-      calc (b + 1) * (c + 1) * (a + 1) = (a + 1) * (b + 1) * (c + 1) := by ring
-        _ = a * b * c * k + 1 := h
-        _ = b * c * a * k + 1 := by ring)
-  · exact key3 c b a k hc h3 h1 hec heb hea ha' (by
-      calc (c + 1) * (b + 1) * (a + 1) = (a + 1) * (b + 1) * (c + 1) := by ring
-        _ = a * b * c * k + 1 := h
-        _ = c * b * a * k + 1 := by ring)
+  · exact key3 b c a k hb h3 h2 heb hec hea ha' (by linear_combination h)
+  · exact key3 c b a k hc h3 h1 hec heb hea ha' (by linear_combination h)
 
 theorem H1_holds : ∀ n : ℕ, 2 < n → Odd n → Squarefree n → n.primeFactors.card ≤ 3 →
     n % Nat.totient n = 1 → Nat.Prime n := by
@@ -129,10 +114,7 @@ theorem H1_holds : ∀ n : ℕ, 2 < n → Odd n → Squarefree n → n.primeFact
     rw [← hprod] at hk
     rcases Nat.lt_or_gt_of_ne hab with h | h
     · exact key2 a b k ha h hk.symm
-    · exact key2 b a k hb h (by
-        calc (b + 1) * (a + 1) = (a + 1) * (b + 1) := by ring
-          _ = a * b * k + 1 := hk.symm
-          _ = b * a * k + 1 := by ring)
+    · exact key2 b a k hb h (by linear_combination hk.symm)
   · exfalso
     obtain ⟨x, y, z, hxy, hxz, hyz, hs⟩ := Finset.card_eq_three.mp h3
     obtain ⟨a, rfl, ha, hea, ha'⟩ := hf x (by rw [hs]; simp)
@@ -143,10 +125,7 @@ theorem H1_holds : ∀ n : ℕ, 2 < n → Odd n → Squarefree n → n.primeFact
     simp only [Nat.add_sub_cancel] at hk
     rw [← hprod] at hk
     exact key3s a b c k ha hb hc (fun e => hxy (by rw [e])) (fun e => hxz (by rw [e]))
-      (fun e => hyz (by rw [e])) hea heb hec ha' hb' hc' (by
-        calc (a + 1) * (b + 1) * (c + 1) = (a + 1) * ((b + 1) * (c + 1)) := by ring
-          _ = a * (b * c) * k + 1 := hk.symm
-          _ = a * b * c * k + 1 := by ring)
+      (fun e => hyz (by rw [e])) hea heb hec ha' hb' hc' (by linear_combination hk.symm)
 
 end OMA.F1A068494
 

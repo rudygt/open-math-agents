@@ -24,7 +24,6 @@ theorem sparse_eval {n : ℕ} (d : Fin n → ℕ) (c : Fin n → ℝ) (x : ℝ) 
 
 theorem sparse_coeff {n : ℕ} (d : Fin n → ℕ) (hd : Function.Injective d) (c : Fin n → ℝ) (i : Fin n) :
     (sparse d c).coeff (d i) = c i := by
-  classical
   simp [sparse,finsetSum_coeff,coeff_monomial,hd.eq_iff]
 
 theorem interpolates_iff {n : ℕ} (d : Fin n → ℕ) : Interpolates d ↔
@@ -87,12 +86,8 @@ theorem gaussian_diagonal {n : ℕ} (d : Fin n → ℕ) (hd : Function.Injective
   have hT : 0 < T := by dsimp [T]; positivity
   have hb (j : Fin n) (hj : j ∈ S) : |g j| ≤ (Real.exp T)⁻¹ := by
     have he : d j ≠ d i := hd.ne (mem_erase.mp hj).1
-    have he' : 1 ≤ ((d j:ℝ)-d i)^2 := by
-      rcases lt_or_gt_of_ne he with h|h
-      · have h' : (d j:ℝ)+1 ≤ d i := by exact_mod_cast h
-        nlinarith [sq_nonneg ((d j:ℝ)-d i+1)]
-      · have h' : (d i:ℝ)+1 ≤ d j := by exact_mod_cast h
-        nlinarith [sq_nonneg ((d j:ℝ)-d i-1)]
+    have : (d j:ℤ) ≠ d i := by exact_mod_cast he
+    have he' : 1 ≤ ((d j:ℝ)-d i)^2 := by exact_mod_cast (one_le_sq_iff_one_le_abs _).mpr (Int.one_le_abs (sub_ne_zero.mpr this))
     simp only [g,abs_mul,hs,one_mul,abs_of_pos (Real.exp_pos _),← Real.exp_neg,Real.exp_le_exp]
     nlinarith [mul_nonneg hT.le (sub_nonneg.mpr he')]
   have bound : |∑ j ∈ S, g j| < 1 := by
@@ -102,8 +97,7 @@ theorem gaussian_diagonal {n : ℕ} (d : Fin n → ℕ) (hd : Function.Injective
       _ = (S.card:ℝ) / Real.exp T := by simp [div_eq_mul_inv]
       _ < 1 := by
         rw [div_lt_one (Real.exp_pos _)]
-        have hcard : S.card ≤ n := by simpa using Finset.card_le_univ S
-        have hcard' : (S.card:ℝ) ≤ n := by exact_mod_cast hcard
+        have : (S.card:ℝ) ≤ n := by exact_mod_cast (by simpa using Finset.card_le_univ S : S.card ≤ n)
         have h := Real.add_one_le_exp T
         dsimp [T] at h ⊢; linarith
   have diag : g i = s i := by simp [g]
@@ -136,13 +130,7 @@ theorem signs_at_radii {n : ℕ} (d : Fin n → ℕ) (hd : StrictMono d) :
       apply Finset.sum_congr rfl
       intro j _
       simp only [r,c,s,mul_pow,← Real.exp_nat_mul]
-      calc
-        _ = ((-1:ℝ)^j.val*u^d j) * (Real.exp (-T*(d j:ℝ)^2)*Real.exp ((d j:ℝ)*(2*T*d i))) := by ring
-        _ = _ := by
-          have eqn : Real.exp (-T*(d j:ℝ)^2)*Real.exp ((d j:ℝ)*(2*T*d i)) =
-              Real.exp (T*(d i:ℝ)^2)*Real.exp (-T*((d j:ℝ)-d i)^2) := by
-            rw [← Real.exp_add,← Real.exp_add]; congr 1; ring
-          rw [eqn]; ring
+      rw [mul_mul_mul_comm, ← Real.exp_add, mul_left_comm (Real.exp _), ← Real.exp_add]; congr 2; ring
     rw [he,mul_left_comm]
     exact mul_pos (Real.exp_pos _) (gaussian_diagonal d hd.injective s hs i)
   refine ⟨r,c,hm,fun i => Real.exp_pos _, ?_, ?_⟩
@@ -179,12 +167,7 @@ theorem parity_of_interpolates {n : ℕ} (d : Fin (n+1) → ℕ) (hd : StrictMon
   obtain ⟨z,hz,hz0⟩ := zero_between p.continuous (neg_lt_neg (hm hi0)) (mul_neg_of_neg_of_pos negi neg0)
   have hzneg : z < 0 := hz.2.trans (neg_neg_of_pos (hr 0))
   have hcross (j : Fin n) : p.eval (r j.castSucc) * p.eval (r j.succ) < 0 := by
-    have h1 := hp j.castSucc
-    have h2 := hp j.succ
-    simp only [Fin.val_castSucc,Fin.val_succ,pow_succ] at h1 h2
-    rcases neg_one_pow_eq_or ℝ j.val with hs|hs
-    · simp [hs] at h1 h2; exact mul_neg_of_pos_of_neg h1 h2
-    · simp [hs] at h1 h2; exact mul_neg_of_neg_of_pos h1 h2
+    have h := mul_pos (hp j.castSucc) (hp j.succ); simp only [Fin.val_castSucc,Fin.val_succ,pow_succ] at h; rcases neg_one_pow_eq_or ℝ j.val with hs|hs <;> rw [hs] at h <;> linarith
   have hyex (j : Fin n) := zero_between p.continuous (hm (Fin.castSucc_lt_succ (i:=j))) (hcross j)
   choose y hy hy0 using hyex
   have hym : StrictMono y := by
@@ -211,19 +194,13 @@ theorem ordered_zeros (n : ℕ) (d : Fin n → ℕ) (hd : StrictMono d)
     cases n with
     | zero =>
       funext i
-      have hi : i = 0 := Fin.ext (by have := i.isLt; change i.val = 0; omega)
-      subst i
-      simpa [sparse_eval,h0 0 rfl] using hz 0
+      simpa [Fin.fin_one_eq_zero i, sparse_eval, h0 0 rfl] using hz 0
     | succ k =>
       let e : Fin (k+1) → ℕ := fun i => d i.succ - d 1
       have hmin (i : Fin (k+1)) : d 1 ≤ d i.succ := hd.monotone (by change 1 ≤ i.val+1; omega)
       have hd0 := h0 0 rfl
-      have hpos : 0 < d 1 := by
-        have hh : d 0 < d 1 := hd (show (0:Fin (k+2)) < 1 from by change (0:ℕ) < (1:Fin (k+2)).val; simp)
-        omega
-      have hodd := hpar (1 : Fin (k+2))
-      have h1 : (1 : Fin (k+2)).val = 1 := by simp
-      rw [h1] at hodd
+      have hpos : 0 < d 1 := by simpa [hd0] using hd Fin.zero_lt_one
+      have hodd : d 1 % 2 = 1 := by simpa using hpar 1
       have ee : StrictMono e := by
         intro i j hij
         have h := hd (Fin.strictMono_succ hij)
@@ -232,9 +209,7 @@ theorem ordered_zeros (n : ℕ) (d : Fin n → ℕ) (hd : StrictMono d)
         have h := hpar i.succ
         change d i.succ % 2 = (i.val+1)%2 at h
         dsimp [e]; have := hmin i; omega
-      have ez (i : Fin (k+1)) (hi : i.val = 0) : e i = 0 := by
-        have hi' : i = 0 := Fin.ext hi
-        subst i; change d 1 - d 1 = 0; omega
+      have ez (i : Fin (k+1)) (hi : i.val = 0) : e i = 0 := by simp [e, show i = 0 from Fin.ext hi]
       let b : Fin (k+1) → ℝ := fun i => c i.succ * (d i.succ : ℝ)
       let w : ℝ → ℝ := fun t => t^(d 1-1)
       have hw (t : ℝ) : 0 ≤ w t := by
@@ -273,22 +248,19 @@ theorem ordered_zeros (n : ℕ) (d : Fin n → ℕ) (hd : StrictMono d)
 
 theorem interpolates_of_parity {n : ℕ} (d : Fin n → ℕ) (hd : StrictMono d)
     (h0 : ∀ i, i.val = 0 → d i = 0) (hpar : ∀ i, d i % 2 = i.val % 2) : Interpolates d := by
-  apply (interpolates_iff d).mpr
-  intro x hx c hz
-  exact ordered_zeros n d hd h0 hpar (x ∘ Tuple.sort x)
+  refine (interpolates_iff d).mpr fun x hx c hz => ordered_zeros n d hd h0 hpar (x ∘ Tuple.sort x)
     ((Tuple.monotone_sort x).strictMono_of_injective (hx.comp (Tuple.sort x).injective)) c (fun i => hz _)
 end OMA.S_mo_300933
 
+open OMA.S_mo_300933 in
 theorem OMA.solution : type_of% @OMA.S_mo_300933.main := by
   intro n d hd
   constructor
   · intro h
     cases n with
-    | zero => exact ⟨fun i => i.elim0, fun i => i.elim0⟩
+    | zero => exact ⟨nofun, nofun⟩
     | succ n =>
-      refine ⟨?_,OMA.S_mo_300933.parity_of_interpolates d hd h⟩
-      intro i hi
-      have he : i = 0 := Fin.ext hi
-      simpa [he] using OMA.S_mo_300933.first_zero d hd h
+      refine ⟨?_,parity_of_interpolates d hd h⟩
+      rintro i hi; obtain rfl : i = 0 := Fin.ext hi; exact first_zero d hd h
   · rintro ⟨h0,hpar⟩
-    exact OMA.S_mo_300933.interpolates_of_parity d hd h0 hpar
+    exact interpolates_of_parity d hd h0 hpar
